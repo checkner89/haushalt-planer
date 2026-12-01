@@ -1,6 +1,6 @@
 # Alltagshub – User guide
 
-Version 0.9.3 · [Overview](../README.en.md) · [Deutsch](USER-GUIDE.de.md)
+Version 0.9.4 · [Overview](../README.en.md) · [Deutsch](USER-GUIDE.de.md)
 
 This guide describes available features and limitations. Screenshots are captured from the browser test with fictional data; simplified demo screens have a demo banner. Menus vary by role and enabled modules.
 
@@ -86,9 +86,13 @@ Under Shopping → Pantry, enter product, quantity, unit, storage location and o
 
 ### Recipe library
 
+Choose a category or **Uncategorized** below search. Enter comma-separated category names in the recipe editor; each recipe can have multiple categories. The filter covers the entire collection. Ingredient amounts and units are highlighted, and instructions have numbered steps. Enter one instruction per line.
+
 Under Kitchen → Recipes, create a recipe, search by title or filter favourites. Tap the image or title to open a recipe; the adjacent star is a separate action.
 
 ![Recipe library on a phone](https://raw.githubusercontent.com/checkner89/haushalt-planer/documentation-assets/assets/screenshots/en-recipe-list-mobile.png)
+
+**Import website / text:** Enter a direct public HTTPS recipe URL. Alltagshub reads schema.org Recipe data into an editable draft. No sign-in, redirects or automatic remote images. For unsupported pages copy the text. Text copied from PDF or photos (e.g. iPhone Live Text) can be transferred into notes and assigned manually to ingredients and steps. Confirm missing serving counts. Automatic PDF/image OCR is not included.
 
 **Mela:** Select a `.melarecipe` or `.melarecipes` file under Import Mela. Optionally include images. Limits: 500 MiB per file and 2,000 recipes; oversized or unsupported images are omitted. The import report counts added, existing and skipped content. Export recipes to Mela files as needed. There is no live synchronization. A paused import can only resume within the current tab while the session is available.
 
@@ -177,7 +181,7 @@ Optional settings protection is under Password & security; enter the new passwor
 
 Under Devices & services → Alltagshub, find native sensors for tasks, shopping, pantry, maintenance and meals. The recipe title sensor is disabled by default for privacy. Use entities in your own HA dashboards and automations. Reminders and automatic task completion require explicit configuration.
 
-**Lovelace:** Add JavaScript module resource `/haushalt_planer_static/overview-card.js?v=0.9.3` in HA. Configure a manual card:
+**Lovelace:** Add JavaScript module resource `/haushalt_planer_static/overview-card.js?v=0.9.4` in HA. Configure a manual card:
 
 ```yaml
 type: custom:alltagshub-overview-card

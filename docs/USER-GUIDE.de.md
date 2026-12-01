@@ -1,6 +1,6 @@
 # Alltagshub – Bedienungsanleitung
 
-Stand: Version 0.9.3 · [Übersicht](../README.md) · [English](USER-GUIDE.en.md)
+Stand: Version 0.9.4 · [Übersicht](../README.md) · [English](USER-GUIDE.en.md)
 
 Diese Anleitung beschreibt die verfügbare Oberfläche und ihre Grenzen. Screenshots stammen aus dem Browser-Test mit fiktiven Daten; vereinfachte Demo-Ansichten sind am Demo-Banner erkennbar. Je nach Rolle und aktivierten Modulen können Menüs abweichen.
 
@@ -86,9 +86,13 @@ Unter Einkauf → Vorratsverwaltung Produkt, Menge, Einheit, Lagerort und bei Be
 
 ### Rezeptbibliothek
 
+Wähle unter der Suche eine Kategorie oder **Ohne Kategorie**. Kategorien werden im Rezepteditor als kommagetrennte Namen gespeichert; ein Rezept kann mehrere Kategorien haben. Der Filter gilt für die gesamte Sammlung. Die Zutatenliste hebt erkannte Mengen und Einheiten hervor; die Schritte der Zubereitung sind nummeriert. Pro Zeile einen Zubereitungsschritt eintragen.
+
 Unter Küche → Rezepte kannst du ein neues Rezept anlegen, nach Titel suchen oder nur Favoriten anzeigen. Tippe auf Bild oder Titel, um das Rezept zu öffnen; der Stern daneben ist eine getrennte Aktion.
 
 ![Rezeptbibliothek auf dem Smartphone](https://raw.githubusercontent.com/checkner89/haushalt-planer/documentation-assets/assets/screenshots/de-recipe-list-mobile.png)
+
+**Website / Text importieren:** Einen direkten öffentlichen HTTPS-Rezeptlink angeben. Alltagshub liest strukturierte schema.org-Rezeptdaten und öffnet einen Entwurf. Keine Anmeldung, keine Weiterleitungen, kein automatisches Laden fremder Bilder. Bei nicht unterstützten Seiten den Text kopieren. PDF- oder Fototext (z. B. iPhone Live Text) kann als Notiz übernommen und manuell auf Zutaten und Schritte verteilt werden. Fehlende Portionen müssen bestätigt werden. Automatische PDF-/Bild-Texterkennung ist noch nicht enthalten.
 
 **Mela:** Im Bereich Mela importieren eine Datei `.melarecipe` oder `.melarecipes` auswählen. Optional Bilder übernehmen. Unterstützt werden bis zu 500 MiB pro Datei und 2.000 Rezepte; zu große oder nicht unterstützte Bilder werden übersprungen. Der Importbericht zeigt hinzugefügte, vorhandene und übersprungene Inhalte. Du kannst Rezepte wieder als Mela-Datei exportieren. Keine Live-Synchronisation. Ein pausierter Import lässt sich nur im vorhandenen Tab und solange die Sitzung verfügbar ist fortsetzen.
 
@@ -177,7 +181,7 @@ Der zusätzliche Schutz für Verwaltungseinstellungen ist unter Passwort & Siche
 
 Unter Geräte & Dienste → Alltagshub findest du native Sensoren für Aufgaben, Einkauf, Vorräte, Wartung und Essensplan. Der Sensor mit dem Rezeptnamen ist aus Datenschutzgründen zunächst deaktiviert. Diese Entitäten kannst du für eigene HA-Dashboards und Automatisierungen nutzen. Erinnerungen und automatische Aufgabenerledigung müssen ausdrücklich konfiguriert werden.
 
-**Lovelace:** In HA eine JavaScript-Modul-Ressource `/haushalt_planer_static/overview-card.js?v=0.9.3` hinzufügen. Dann eine manuelle Karte konfigurieren:
+**Lovelace:** In HA eine JavaScript-Modul-Ressource `/haushalt_planer_static/overview-card.js?v=0.9.4` hinzufügen. Dann eine manuelle Karte konfigurieren:
 
 ```yaml
 type: custom:alltagshub-overview-card

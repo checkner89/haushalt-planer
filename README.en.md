@@ -5,9 +5,9 @@
 **Your everyday life. Your home. All in one place.**
 
 [![Quality checks](https://github.com/checkner89/haushalt-planer/actions/workflows/quality.yml/badge.svg)](https://github.com/checkner89/haushalt-planer/actions/workflows/quality.yml)
-![Version](https://img.shields.io/badge/Version-0.9.3-115e55)
+![Version](https://img.shields.io/badge/Version-0.9.4-115e55)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.11%2B-41BDF5)
-Version 0.9.3 · [Deutsch](README.md) · [Detailed user guide](docs/USER-GUIDE.en.md) · [Releases](https://github.com/checkner89/haushalt-planer/releases)
+Version 0.9.4 · [Deutsch](README.md) · [Detailed user guide](docs/USER-GUIDE.en.md) · [Releases](https://github.com/checkner89/haushalt-planer/releases)
 
 Alltagshub combines everyday household organization and smart home features inside Home Assistant. Plan chores and meals, manage shopping and pantry stock, coordinate family life and keep track of maintenance and spending. The shared interface adapts to phones, tablets and desktops. No additional cloud account is required.
 
@@ -82,3 +82,7 @@ The [complete English guide](docs/USER-GUIDE.en.md) covers every module step by 
 Alltagshub is free. A GitHub star or voluntary contribution supports development.
 
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=flat&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/christophht)
+
+Recipe categories can be combined and filtered across the entire library. Ingredient amounts and units are highlighted; instructions show numbered steps.
+
+Import structured recipe websites as editable drafts. Text copied from PDF or photo can be transferred into draft notes; automatic PDF/image OCR is not included.

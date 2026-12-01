@@ -5,7 +5,7 @@
 **Dein Alltag. Dein Zuhause. Alles an einem Ort.**
 
 [![Quality checks](https://github.com/checkner89/haushalt-planer/actions/workflows/quality.yml/badge.svg)](https://github.com/checkner89/haushalt-planer/actions/workflows/quality.yml)
-![Version](https://img.shields.io/badge/Version-0.9.3-115e55)
+![Version](https://img.shields.io/badge/Version-0.9.4-115e55)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.11%2B-41BDF5)
 [English](README.en.md) · [Ausführliche Bedienungsanleitung](docs/USER-GUIDE.de.md) · [Releases](https://github.com/checkner89/haushalt-planer/releases)
 
@@ -82,3 +82,7 @@ Die [ausführliche deutsche Anleitung](docs/USER-GUIDE.de.md) erklärt alle Modu
 Alltagshub ist kostenlos. Ein GitHub-Star oder eine freiwillige Unterstützung hilft bei der Weiterentwicklung.
 
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=flat&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/christophht)
+
+Rezeptkategorien lassen sich kombinieren und bibliotheksweit filtern. Mengen und Einheiten werden in der Zutatenliste hervorgehoben; die Zubereitung zeigt nummerierte Schritte.
+
+Website-Rezepte mit strukturierten Recipe-Daten können als Entwurf importiert werden. Aus PDFs und Fotos kopierten Text kannst du in Entwurfsnotizen übernehmen; automatische PDF-/Bild-Texterkennung ist noch nicht enthalten.

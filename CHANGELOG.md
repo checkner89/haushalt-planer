@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.9.4
+
+- Import public HTTPS recipe pages with schema.org Recipe structured data as editable drafts; explicit consent, public IPv4-only DNS resolution, no redirects, no remote images. Copied PDF/photo text can be transferred into draft notes for manual assignment; automatic PDF/OCR extraction not included.
+- Recipe category filter across the full library, uncategorized view, quantities and units visually separated from ingredient names, numbered steps in detail and cooking mode.
+
 ## 0.9.3
 
 - Shopping: list and compact entry first; optional item details and store/product management collapsed. Existing list sources, categories, favourites and editing preserved.

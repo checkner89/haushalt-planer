@@ -28,6 +28,7 @@ from .pantry import change_pantry
 from .recipe_media import Media
 from .recipe_library import recipe_page,recipe_detail,recipe_image,save_recipe,import_archive
 from .recipe_upload import Upload
+from .recipe_source import fetch_recipe, clean_url
 from .meals import change_meals,meal_week,week_start,clean_calendar_entity
 from .rooms import clean_rooms,assign_rooms,resolve_room_links
 from .ha_areas import area_catalog,area_entities
@@ -253,7 +254,7 @@ async def async_setup_entry(hass,entry):
     await hass.config_entries.async_forward_entry_setups(entry,PLATFORMS)
     if entry.title == 'Haushalt Planer':
         hass.config_entries.async_update_entry(entry,title='Alltagshub')
-    await panel_custom.async_register_panel(hass,frontend_url_path=DOMAIN,webcomponent_name='haushalt-planer-panel-v049',sidebar_title='Alltagshub',sidebar_icon='mdi:home-variant-outline',module_url=URL+'/panel.js?v=0.9.3',require_admin=False)
+    await panel_custom.async_register_panel(hass,frontend_url_path=DOMAIN,webcomponent_name='haushalt-planer-panel-v049',sidebar_title='Alltagshub',sidebar_icon='mdi:home-variant-outline',module_url=URL+'/panel.js?v=0.9.4',require_admin=False)
     entry.async_on_unload(async_track_time_change(hass,refresh_week,hour=0,minute=5,second=0))
     entry.async_on_unload(async_track_time_change(hass,dispatch_reminders,second=0))
     entry.async_on_unload(async_track_time_change(hass,private_reminders,second=30))
@@ -524,13 +525,40 @@ async def ws_recipe_read(hass,connection,msg):
     rt=hass.data.get(DOMAIN)
     if not rt: connection.send_error(msg['id'],'not_ready','Integration nicht eingerichtet.'); return
     p=msg['payload']; action=p.get('action')
+    if action=='source':
+        async with rt['lock']:
+            profile=await authorize(hass,rt,connection,msg,'recipe_read')
+            if profile is None: return
+            if not preferences(rt['data'])['recipes_enabled'] or not policy.can_change(profile,'recipe_add') or p.get('consent') is not True:
+                connection.send_error(msg['id'],'unauthorized','Explicit recipe import consent required'); return
+            try: url=clean_url(p.get('url'))
+            except (ValueError,TypeError):
+                connection.send_error(msg['id'],'invalid_input','Public HTTPS recipe URL required'); return
+            now=monotonic()
+            if rt.get('recipe_source_busy') or now-rt.get('recipe_source_at',-100)<3:
+                connection.send_error(msg['id'],'rate_limit','Recipe import busy'); return
+            rt['recipe_source_busy']=True; rt['recipe_source_at']=now
+        try:
+            result=await fetch_recipe(url)
+        except (ValueError,TypeError,ClientError,OSError,asyncio.TimeoutError,RecursionError):
+            connection.send_error(msg['id'],'unavailable','No readable structured recipe; use copied text'); return
+        finally: rt['recipe_source_busy']=False
+        async with rt['lock']:
+            if hass.data.get(DOMAIN) is not rt:
+                connection.send_error(msg['id'],'not_ready','Integration not ready'); return
+            profile=await authorize(hass,rt,connection,msg,'recipe_read')
+            if profile is None: return
+            if not preferences(rt['data'])['recipes_enabled'] or not policy.can_change(profile,'recipe_add'):
+                connection.send_error(msg['id'],'unauthorized','Recipe import unavailable'); return
+            connection.send_result(msg['id'],result)
+        return
     async with rt['lock']:
         profile=await authorize(hass,rt,connection,msg,'recipe_read')
         if profile is None: return
         try:
             if not preferences(rt['data'])['recipes_enabled']: raise ValueError('Rezeptverwaltung ist deaktiviert.')
             items=rt['data'].get('recipes',[])
-            if action=='list': result=await hass.async_add_executor_job(recipe_page,items,rt['media'],p.get('query',''),p.get('favorites',False),p.get('page',0),p.get('thumbnails',True))
+            if action=='list': result=await hass.async_add_executor_job(recipe_page,items,rt['media'],p.get('query',''),p.get('favorites',False),p.get('page',0),p.get('thumbnails',True),p.get('category',''))
             elif action=='detail': result=recipe_detail(items,p.get('id'))
             elif action=='image': result=await hass.async_add_executor_job(recipe_image,items,rt['media'],p.get('id'),p.get('ref'))
             else: raise ValueError('Unbekannte Rezeptaktion.')
@@ -874,13 +902,13 @@ async def ws_platform(hass,connection,msg):
             connection.send_result(msg['id'])
             return
         if action=='status':
-            connection.send_result(msg['id'],{'version':'0.9.3','live':True,'storage_schema':1}); return
+            connection.send_result(msg['id'],{'version':'0.9.4','live':True,'storage_schema':1}); return
         if not rt['access'].allowed(connection.user,p.get('token'),bool(rt['data'].get('settings',{}).get('password_hash'))):
             connection.send_error(msg['id'],'unauthorized','Administrator required'); return
         now=dt_util.now().astimezone(timezone.utc)
         try:
             if action=='diagnostics':
-                result={'version':'0.9.3','storage_schema':1,'cache_entries':len(rt['read_cache'].views),**rt['live'].diagnostics()}
+                result={'version':'0.9.4','storage_schema':1,'cache_entries':len(rt['read_cache'].views),**rt['live'].diagnostics()}
             elif action=='history':
                 result={'items':platform.audit_view(rt['data'],now)}
             elif action=='undo':
@@ -921,7 +949,7 @@ async def ws_product_lookup(hass,connection,msg):
     try:
         # Short-lived, cookie-free request, no HA credentials.
         url='https://world.openfoodfacts.org/api/v3/product/'+code
-        async with ClientSession(cookie_jar=DummyCookieJar(),trust_env=False) as client, client.get(url,params={'fields':'code,product_name,product_name_de,product_name_en,quantity'},headers={'User-Agent':'Alltagshub/0.9.3 (https://github.com/checkner89/haushalt-planer)'},timeout=ClientTimeout(total=8),allow_redirects=False) as response:
+        async with ClientSession(cookie_jar=DummyCookieJar(),trust_env=False) as client, client.get(url,params={'fields':'code,product_name,product_name_de,product_name_en,quantity'},headers={'User-Agent':'Alltagshub/0.9.4 (https://github.com/checkner89/haushalt-planer)'},timeout=ClientTimeout(total=8),allow_redirects=False) as response:
             if response.status==404: result={'found':False}
             elif response.status==200:
                 chunks=bytearray()
