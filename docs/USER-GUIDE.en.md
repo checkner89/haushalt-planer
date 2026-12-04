@@ -1,6 +1,6 @@
 # Alltagshub – User guide
 
-Version 0.20.26 · [Overview](../README.en.md) · [Deutsch](USER-GUIDE.de.md)
+Version 0.21.3 · [Overview](../README.en.md) · [Deutsch](USER-GUIDE.de.md)
 
 This guide describes available features and limitations. Screenshots are captured from the browser test with fictional data; simplified demo screens have a demo banner. Menus vary by role and enabled modules.
 
@@ -52,6 +52,8 @@ On phones with bottom navigation enabled, the dock is the primary navigation; al
 The dashboard shows selected tiles for the day and household organization. Adjust your personal dashboard configuration and open detailed views from the relevant tiles.
 
 ![Dashboard – demo](https://raw.githubusercontent.com/checkner89/haushalt-planer/documentation-assets/assets/screenshots/en-dashboard.png)
+
+When using a keyboard, main navigation retains focus after rerendering. If refresh closes an open menu, focus returns to its summary control. Arrow keys open and navigate menus; Escape closes them.
 
 ## 3. People, rooms and tasks
 
@@ -165,6 +167,8 @@ AI output is not verified. Check ingredients, amounts, allergies, dates and task
 
 ![AI recipe preview, fictional test result](https://raw.githubusercontent.com/checkner89/haushalt-planer/documentation-assets/assets/screenshots/en-ai-recipe-mobile.png)
 
+If a recipe thumbnail is missing, its card remains usable. A selected rare category remains available in the filter even in large collections.
+
 ## 7. Inventory and maintenance
 
 **Home → Inventory:** Add an item with name, category, room, brand, model, serial number, purchase date and warranty date. Document references are names and storage locations (not file uploads); authorized household members can see them. Search by name, brand, model or room. Choose Create maintenance and a template such as filter replacement, descaling or annual maintenance, then set the first due date.
@@ -247,7 +251,7 @@ Under **Device settings**, choose standard, tablet or kiosk presentation, text s
 
 Checkboxes, labels and supporting text share a consistent spacing scale; phone and wall tablet settings are separated. Long labels can wrap.
 
-The phone dock remains visible in regular settings. Leaving with unsaved edits requires confirmation; Done closes an unchanged view. Navigation stays hidden in the setup wizard and locked access views. AI suggestions are validated against a structured response format. If access remains denied, check the signed-in HA account, session and relevant entity permissions; dismissing an error does not grant access.
+The phone dock remains visible in regular settings. Leaving with unsaved edits requires confirmation; Done closes an unchanged view. Navigation stays hidden in the setup wizard and locked access views. AI suggestions are validated against a structured response format. If access remains denied, check the signed-in HA account, session and relevant entity permissions.
 
 ## 12. Users and security
 
@@ -274,7 +278,7 @@ Under Tasks → Edit → **Automatic completion**, expandable examples explain s
 
 Under Devices & services → Alltagshub, find native sensors for tasks, shopping, pantry, maintenance and meals. The recipe title sensor is disabled by default for privacy. Use entities in your own HA dashboards and automations. Reminders and automatic task completion require explicit configuration.
 
-**Lovelace:** Add JavaScript module resource `/haushalt_planer_static/overview-card.js?v=0.20.26` in HA. Configure a manual card:
+**Lovelace:** Add JavaScript module resource `/haushalt_planer_static/overview-card.js?v=0.21.3` in HA. Configure a manual card:
 
 ```yaml
 type: custom:alltagshub-overview-card
@@ -401,3 +405,5 @@ Today displays local recipe thumbnails, times (if available) and planned serving
 ### Household members and family organization (0.20.10)
 
 **Household members** are people used for shared chore scheduling, availability, weekly budgets, absences and food preferences. Settings show each member in a separate card. **Family organization** contains separate private or explicitly shared profiles for babies, children and school, adults, relatives, shared family tasks or personal tasks. A family profile does not automatically create a household member. **Inventory** tracks devices, furniture, warranties and maintenance; reset the search when nothing matches. Existing data and permissions remain unchanged.
+
+Backups with invalid schema versions, duplicate JSON keys or unsupported numeric values are rejected before restore. Use an unmodified Alltagshub backup; existing data is not changed by a failed preview.

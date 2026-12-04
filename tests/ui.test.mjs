@@ -81,7 +81,7 @@ for(const lang of ['de','en']){
   test(lang+' grouped navigation and permissions',()=>{const p=make();p.tab='week';assert.equal(new Set(p.navigationGroups().flatMap(g=>g[3]).map(x=>x[0])).size,p.navigationGroups().flatMap(g=>g[3]).length);assert.ok(p.navigation().includes('data-action="catalog"'));assert.ok(p.navigation().includes('data-action="edit-general"'));p._hass.user.is_admin=false;assert.ok(!p.navigation().includes('data-action="edit-general"'));p.data.preferences.shopping_enabled=false;p.data.preferences.pantry_enabled=false;assert.ok(!p.navigationGroups().flatMap(g=>g[3]).some(x=>['shopping','pantry'].includes(x[0])));assert.ok(p.navigationGroups().flatMap(g=>g[3]).some(x=>x[0]==='recipes'));});
   test(lang+' recipe paging and authenticated reads',async()=>{const p=make();p.tab='recipes';p.request=async(t,v)=>{assert.equal(t,'recipe_read');assert.equal(v.action,'list');assert.equal(v.page,1);return {items:[{...p.recipeBlank(),id:'x',title:'Pasta'}],total:49,page:1,page_size:24}};await p.recipeSearch(1);assert.equal(p.recipePage,1);assert.ok(p.recipePageMarkup().includes('25–48 / 49'));assert.ok(p.recipePageMarkup().includes('Pasta'));});
   test(lang+' meal plan view, settings and module toggle',()=>{const p=make();p.tab='meals';p.mealRows=[{id:'m',date:p.data.today,slot:'dinner',title:'<Pasta>',servings:2,recipe_available:true,recipe_id:'r'}];p.render();assert.ok(p.shadowRoot.innerHTML.includes('&lt;Pasta&gt;'));assert.ok(p.shadowRoot.innerHTML.includes('data-action="meal-open-recipe"'));p.mealDraft=p.mealBlank(p.data.today);p.render();assert.ok(p.shadowRoot.innerHTML.includes('data-meal-servings'));p.openSettings('edit-general');assert.ok(p.shadowRoot.innerHTML.includes('data-meal-calendar'));p.data.preferences.meals_enabled=false;assert.ok(!p.navigation().includes('data-action="meals"'));});
-  test(lang+' meal calendar read only and timezone',async()=>{const p=make();p.data.meal_calendar='calendar.meals';p._hass.config={time_zone:'Europe/Berlin'};p._hass.states={'calendar.meals':{entity_id:'calendar.meals',state:'off'}};p.request=async(t,v)=>{assert.equal(t,'meal_read');assert.equal(v.week,p.data.week);return {items:[]}};let called;p._hass.callWS=async v=>{called=v;return {response:{'calendar.meals':{events:[{start:'2026-11-28T23:30:00Z',summary:'<Dinner>'},{start:'2026-11-29',summary:'Lunch'}]}}}};await p.mealLoad();assert.equal(called.service,'get_events');assert.equal(called.domain,'calendar');assert.equal(p.mealEvents[0].date,'2026-11-29');assert.equal(p.mealEvents.length,2);assert.ok(p.mealView().includes('&lt;Dinner&gt;'));p._hass.callWS=async()=>{throw Error('denied')};await p.mealLoad();assert.ok(p.mealExternalError.includes('denied'));});
+   test(lang+' meal calendar read only and timezone',async()=>{const p=make();p.data.meal_calendar='calendar.meals';p._hass.config={time_zone:'Europe/Berlin'};p._hass.states={'calendar.meals':{entity_id:'calendar.meals',state:'off'}};const calls=[];let denied=false;p._hass.callWS=async()=>{throw Error('Direct calendar service must not be used')};p.request=async(t,v)=>{calls.push([t,v]);assert.equal(v.week,p.data.week);if(t==='meal_read')return {items:[]};assert.equal(t,'calendar_read');assert.deepEqual(v.calendars,['calendar.meals']);if(denied)throw Object.assign(Error('Not authorized'),{code:'unauthorized'});return {events:[{calendar:'calendar.meals',start:'2026-11-28T23:30:00Z',summary:'<Dinner>'},{calendar:'calendar.meals',start:'2026-11-29',summary:'Lunch'},{calendar:'calendar.other',start:'2026-11-29',summary:'Private other calendar'}],failed:[]}};await p.mealLoad();assert.deepEqual(calls.map(x=>x[0]),['meal_read','calendar_read']);assert.equal(p.mealEvents[0].date,'2026-11-29');assert.equal(p.mealEvents.length,2);assert.ok(p.mealView().includes('&lt;Dinner&gt;'));denied=true;await p.mealLoad();assert.equal(p.mealEvents.length,0);assert.match(p.mealExternalError,/Lesezugriff|read access/);});
   test(lang+' meal recipe selection and write',async()=>{const p=make();p.mealDraft=p.mealBlank(p.data.today);p.mealRecipes=[{id:'r',title:'Pasta',yield:'4'}];p.mealClick('meal-pick','r');assert.equal(p.mealDraft.recipe_id,'r');assert.equal(p.mealDraft.servings,4);let payload;p.request=async(t,v)=>{if(t==='change'){payload=v;return p.data}return {items:[]}};assert.ok(await p.mealWrite('meal_add',p.mealDraft));assert.equal(payload.recipe_id,'r');assert.equal(p.mealDraft,null);});
   test(lang+' room templates and room filtering',()=>{const p=make();p.data.rooms=[{id:'a',name:'Küche'},{id:'b',name:'Bad'}];p.openSettings('edit-tasks');p.templateRoom='a';p.templateSelected='0-0';assert.ok(p.addTemplate());p.templateRoom='b';p.templateSelected='0-0';assert.ok(p.addTemplate());assert.equal(p.draft.tasks.at(-1).room_id,'b');p.templateSelected='0-0';assert.equal(p.addTemplate(),false);p.roomFilter='a';assert.ok(p.roomVisible({room_id:'a'}));assert.ok(!p.roomVisible({room_id:'b'}));assert.ok(p.roomFilterOptions().includes('Küche'));});
   test(lang+' ingredient report escaped and preview',async()=>{const p=make();p.tab='meals';p.request=async(t,v)=>{assert.equal(t,'meal_read');assert.equal(v.action,'ingredients');return {items:[{name:'<Reis>',needed:250,stock:100,missing:150,unit:'g',on_list:false}],manual:[{recipe:'Test',line:'<Salz>'}],manual_count:1,missing_recipes:[]}};await p.ingredientCheck();assert.ok(p.shadowRoot.innerHTML.includes('&lt;Reis&gt;'));assert.ok(p.shadowRoot.innerHTML.includes('&lt;Salz&gt;'));assert.ok(p.shadowRoot.innerHTML.includes('data-action="ingredient-shop"'));});
@@ -339,3 +339,51 @@ test('image provider must advertise image feature',()=>{assert.equal(imageEntity
 
 import {composeMealRequest} from '../custom_components/haushalt_planer/static/ai-ui.js';
 test('AI structured planning builds exact consent preview without optional blanks',()=>{assert.equal(composeMealRequest('  Pasta  ',{},'','de'),'Pasta');assert.equal(composeMealRequest('',{},'','en'),'');const s=composeMealRequest('',{count:3,minutes:25,budget:'30 EUR',stock:''},'Strictly exclude: peanuts','en');assert.match(s,/Meals: 3/);assert.match(s,/Maximum cooking time \(min\): 25/);assert.match(s,/Budget: 30 EUR/);assert.match(s,/Strictly exclude: peanuts/);assert.ok(!s.includes('Available ingredients'))});
+
+test('same connection renewed session replaces subscription and ignores old events',async()=>{
+ const events=[],cancellations=[];let loads=0;
+ const conn={connected:true,subscribeMessage:async(cb,msg)=>{const i=events.length;events.push({cb,msg});return ()=>cancellations.push(i)}};
+ const p={hass:{user:{id:'u'}},accessEpoch:1,accessSession:'old',isConnected:true,data:{access:{restricted:false}},canAutoRefresh:()=>true,load:()=>{loads++}};
+ const client=new PlatformClient(p,{connection:()=>conn});
+ try{
+  client.start();await new Promise(r=>setImmediate(r));assert.equal(events.length,1);
+  p.accessSession='renewed';events[0].cb({refresh:true});assert.equal(client.dirty,false);
+  client.start();await new Promise(r=>setImmediate(r));assert.equal(events.length,2);
+  assert.deepEqual(cancellations,[0]);assert.equal(events[1].msg.session,'renewed');
+  events[0].cb({refresh:true});assert.equal(client.dirty,false);
+  events[1].cb({refresh:true});assert.equal(client.dirty,true);client.flush();assert.equal(loads,1);
+ }finally{client.stop()}
+});
+test('renewed session rejects late read and ignores old authorization failure',async()=>{
+ let resolve,reject,purges=0;
+ const p={hass:{user:{id:'u'}},accessEpoch:1,accessSession:'old',accessPurge:()=>{purges++},accessGateRefresh:async()=>{}};
+ const client=new PlatformClient(p,{send:()=>new Promise((r,j)=>{resolve=r;reject=j})});
+ const old=client.request('private',{action:'detail'});p.accessSession='renewed';resolve({name:'Old private view'});
+ await assert.rejects(old,/Stale session/);
+ const second=client.request('get');p.accessSession='newer';reject(Object.assign(Error('Expired'),{code:'session_required'}));
+ await assert.rejects(second,/Expired/);assert.equal(purges,0);
+});
+
+test('mutation retry identifiers are isolated across session renewal and user changes',()=>{
+ const p={hass:{user:{id:'u',is_admin:false}},accessEpoch:1,accessSession:'old',data:{access:{},revision:1}};
+ const c=new PlatformClient(p);const payload={action:'shopping_toggle',id:'s',done:true};
+ const a=c.mutation(payload);assert.match(a.payload.request_id,/^[0-9a-f]{32}$/);
+ assert.equal(c.mutation(payload).payload.request_id,a.payload.request_id);
+ p.accessSession='new';const b=c.mutation(payload);assert.notEqual(b.payload.request_id,a.payload.request_id);
+ p.hass.user.id='other';const d=c.mutation(payload);assert.notEqual(d.payload.request_id,b.payload.request_id);
+ p.hass.user.is_admin=true;const e=c.mutation(payload);assert.notEqual(e.payload.request_id,d.payload.request_id);
+ c.stop();
+});
+test('late completion of a prior retry cannot delete a replacement retry',()=>{
+ const p={hass:{user:{id:'u'}},accessEpoch:1,data:{access:{},revision:1}};
+ const c=new PlatformClient(p);const payload={action:'shopping_toggle',id:'s',done:true};
+ const a=c.mutation(payload);c.settle(a.key);const b=c.mutation(payload);
+ c.settle(a.key,null,a.payload.request_id);assert.equal(c.pending.get(b.key).request_id,b.payload.request_id);
+ c.settle(b.key,null,b.payload.request_id);assert.equal(c.pending.size,0);
+});
+test('late privileged response after settings lock is rejected',async()=>{
+ let resolve;const p={hass:{user:{id:'u',is_admin:true}},accessEpoch:1,token:'unlocked'};
+ const c=new PlatformClient(p,{send:()=>new Promise(r=>resolve=r)});
+ const pending=c.request('get');p.token='';resolve({settings_unlocked:true,people:[{food:'private'}]});
+ await assert.rejects(pending,/Stale session/);
+});

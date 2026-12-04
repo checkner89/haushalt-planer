@@ -255,7 +255,7 @@ async def async_setup_entry(hass,entry):
     await hass.config_entries.async_forward_entry_setups(entry,PLATFORMS)
     if entry.title == 'Haushalt Planer':
         hass.config_entries.async_update_entry(entry,title='Alltagshub')
-    await panel_custom.async_register_panel(hass,frontend_url_path=DOMAIN,webcomponent_name='haushalt-planer-panel-v049',sidebar_title='Alltagshub',sidebar_icon='mdi:home-variant-outline',module_url=URL+'/panel.js?v=0.20.26',require_admin=False)
+    await panel_custom.async_register_panel(hass,frontend_url_path=DOMAIN,webcomponent_name='haushalt-planer-panel-v049',sidebar_title='Alltagshub',sidebar_icon='mdi:home-variant-outline',module_url=URL+'/panel.js?v=0.21.3',require_admin=False)
     entry.async_on_unload(async_track_time_change(hass,refresh_week,hour=0,minute=5,second=0))
     entry.async_on_unload(async_track_time_change(hass,dispatch_reminders,second=0))
     entry.async_on_unload(async_track_time_change(hass,private_reminders,second=30))
@@ -342,6 +342,7 @@ async def ws_lock(hass,connection,msg):
         profile=await authorize(hass,rt,connection,msg,'lock')
         if profile is None: return
         rt['access'].revoke(connection.user,msg.get('token'))
+        rt['read_cache'].invalidate_user(connection.user.id)
         connection.send_result(msg['id'],{})
 
 @websocket_api.websocket_command({'type':'haushalt_planer/change',vol.Optional('session'):str,'payload':dict})
@@ -943,6 +944,7 @@ async def ws_access(hass,connection,msg):
                 result={'session_valid':True}
             elif action=='lock':
                 sessions.revoke_token(user,msg.get('session'))
+                rt['read_cache'].invalidate_user(user.id)
                 result={'locked':True}
             elif action=='self_password':
                 if not profile['managed'] or not sessions.allowed(current,user,msg.get('session')) or not sessions.permit(user): raise PermissionError()
@@ -951,6 +953,7 @@ async def ws_access(hass,connection,msg):
                 encoded=await hass.async_add_executor_job(confirmed_password,p.get('password'),p.get('password_confirmation'))
                 candidate=deepcopy(current); policy.set_personal_hash(candidate,user,encoded)
                 await rt['policy_store'].async_save(candidate); rt['policy']=candidate; sessions.revoke_user(user.id)
+                rt['read_cache'].invalidate_user(user.id)
                 result={'locked':True}
             elif action in ('register','device_status','open'):
                 if not profile['managed']: raise PermissionError()
@@ -991,10 +994,12 @@ async def ws_access(hass,connection,msg):
                             policy.set_personal_hash(candidate,target,encoded)
                         await rt['policy_store'].async_save(candidate); rt['policy']=candidate
                         sessions.revoke_user(target.id)
+                        rt['read_cache'].invalidate_user(target.id)
                     else:
                         policy.device_status(candidate,p.get('device'),'approved' if action=='approve' else 'revoked',p.get('revision'))
                         await rt['policy_store'].async_save(candidate); rt['policy']=candidate
                         sessions.revoke_device(p['device'])
+                        rt['read_cache'].invalidate_views()
                     result={'revision':candidate['revision']}
             else: raise ValueError('Unknown access action')
             connection.send_result(msg['id'],result)
@@ -1024,7 +1029,7 @@ async def ws_platform(hass,connection,msg):
             connection.send_result(msg['id'])
             return
         if action=='status':
-            connection.send_result(msg['id'],platform.protocol_status('0.20.26')); return
+            connection.send_result(msg['id'],platform.protocol_status('0.21.3')); return
         if action=='capabilities':
             connection.send_result(msg['id'],{'modules':policy.capability_view(profile,preferences(rt['data']))}); return
         if not rt['access'].allowed(connection.user,p.get('token'),bool(rt['data'].get('settings',{}).get('password_hash'))):
@@ -1032,7 +1037,7 @@ async def ws_platform(hass,connection,msg):
         now=dt_util.now().astimezone(timezone.utc)
         try:
             if action=='diagnostics':
-                result={'version':'0.20.26','storage_schema':1,'cache_entries':len(rt['read_cache'].views),**rt['live'].diagnostics()}
+                result={'version':'0.21.3','storage_schema':1,'cache_entries':len(rt['read_cache'].views),**rt['live'].diagnostics()}
             elif action=='history':
                 result={'items':platform.audit_view(rt['data'],now)}
             elif action=='undo':
@@ -1073,7 +1078,7 @@ async def ws_product_lookup(hass,connection,msg):
     try:
         # Short-lived, cookie-free request, no HA credentials.
         url='https://world.openfoodfacts.org/api/v3/product/'+code
-        async with ClientSession(cookie_jar=DummyCookieJar(),trust_env=False) as client, client.get(url,params={'fields':'code,product_name,product_name_de,product_name_en,quantity'},headers={'User-Agent':'Alltagshub/0.20.26 (https://github.com/checkner89/haushalt-planer)'},timeout=ClientTimeout(total=8),allow_redirects=False) as response:
+        async with ClientSession(cookie_jar=DummyCookieJar(),trust_env=False) as client, client.get(url,params={'fields':'code,product_name,product_name_de,product_name_en,quantity'},headers={'User-Agent':'Alltagshub/0.21.3 (https://github.com/checkner89/haushalt-planer)'},timeout=ClientTimeout(total=8),allow_redirects=False) as response:
             if response.status==404: result={'found':False}
             elif response.status==200:
                 chunks=bytearray()

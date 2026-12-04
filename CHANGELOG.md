@@ -1,5 +1,49 @@
 # Änderungen
 
+## 0.21.6
+
+- Mehrdeutige JSON-Sicherungen und ungültige Versionskennungen werden vor der Wiederherstellung abgewiesen. / Reject ambiguous JSON backups and invalid schema identifiers before restore.
+
+## 0.21.5
+
+- Rezeptvorschauen pro Anfrage wiederverwenden; fehlende Bilder und seltene Kategorien robust behandeln. / Reuse thumbnails within a request; handle missing previews and rare categories reliably.
+
+## 0.21.4
+
+- Einheitlicher berechtigungsgeprüfter Kalender-Lesezugriff für den Essensplan. / Consistent permission-checked calendar reads for meal planning.
+
+## 0.21.3
+
+**Suchperformance / Search performance**
+
+- Titel-Treffer überspringen unnötige Normalisierung langer Rezepttexte; Rangfolge und Gesamtzahl bleiben erhalten. / Title matches skip unnecessary long-text normalization while preserving rankings and totals.
+- Hotfix 0.20.26 vollständig übernommen; beide Sprachvarianten und Testabdeckung bleiben erhalten. / Integrate hotfix 0.20.26, retaining both languages and test coverage.
+
+## 0.21.2
+
+**Zuverlässige Wiederholungen / Reliable retries**
+
+- Schreibwiederholungen bleiben auf Konto, Berechtigung und Sitzung begrenzt. Verspätete Antworten können keine neueren Wiederholungen löschen. / Mutation retries are scoped to account, privilege and session; late responses cannot delete newer retry entries.
+- Antworten nach einer Einstellungssperre werden verworfen. / Responses after settings lock are rejected.
+- Interner Entwicklungskandidat, keine separate Veröffentlichung. / Internal development candidate, no separate release.
+
+## 0.21.1
+
+**Tastaturnavigation / Keyboard navigation**
+
+- Fokus bleibt bei einer erneuten Darstellung erhalten; beim Schließen eines Menüs kehrt er zum Menükopf zurück. / Preserve focus across rerenders; return focus to the menu summary when closed.
+- DE/EN-Browsertests und Anleitungen aktualisiert. / Updated bilingual browser tests and guides.
+
+## 0.21.0
+
+**Sitzungs- und Cache-Isolation / Session and cache isolation**
+
+- Veraltete Ansichten werden bei Daten- und Datumswechsel frühzeitig verworfen; explizite Sperren und Berechtigungsänderungen leeren die betroffenen Projektionen. / Evict stale projections on data/date changes and explicit account or device access changes.
+- Erneuerte Sitzungen erhalten ein neues Live-Abonnement; verspätete Antworten älterer Sitzungen werden ignoriert. / Renewed sessions use a fresh live subscription and ignore stale responses.
+- Einheitliche Cache-Versionierung auch für verschachtelte Frontend-Module; zusätzliche Regressionsprüfungen. / Consistent cache-busting for nested frontend modules; added regression checks.
+
+Interner Entwicklungsschritt, kein separater stabiler Release. / Internal development milestone, not a separate stable release.
+
 ## 0.20.26
 
 **Mobiler Hotfix / Mobile hotfix**

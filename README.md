@@ -5,7 +5,7 @@
 **Ein Zuhause, ein gemeinsamer Plan.**
 
 [![Quality checks](https://github.com/checkner89/haushalt-planer/actions/workflows/quality.yml/badge.svg)](https://github.com/checkner89/haushalt-planer/actions/workflows/quality.yml)
-![Version](https://img.shields.io/badge/Version-0.20.26-115e55)
+![Version](https://img.shields.io/badge/Version-0.21.3-115e55)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.11%2B-41BDF5)
 [English](README.en.md) · [Ausführliche Bedienungsanleitung](docs/USER-GUIDE.de.md) · [Releases](https://github.com/checkner89/haushalt-planer/releases)
 
@@ -72,6 +72,8 @@ Alltagshub verbindet Haushaltsorganisation und Smart Home direkt in Home Assista
 ### Neue Smartphone-Navigation
 ![Gruppiertes Mehr-Menü mit fiktiven Daten](https://raw.githubusercontent.com/checkner89/haushalt-planer/documentation-assets/assets/screenshots/de-navigation-mobile.png)
 
+Die Tastaturnavigation behält bei einer Aktualisierung der Ansicht ihren Fokus. Wird ein Menü durch die Aktualisierung geschlossen, bleibt die zugehörige Menüsteuerung fokussiert.
+
 ## Installation und erste Schritte
 
 [![Open in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=checkner89&repository=haushalt-planer&category=integration)
@@ -87,6 +89,8 @@ Alltagshub verbindet Haushaltsorganisation und Smart Home direkt in Home Assista
 Bei Updates installiere die neue Version über den Marketplace, starte Home Assistant neu und lade gegebenenfalls die Browser-/App-Ansicht neu. Sichere wichtige Daten vorher.
 
 Die Smartphone-Navigation bleibt auch in den regulären Einstellungen verfügbar. KI-Vorschläge verwenden strukturierte, vor der Übernahme geprüfte Antworten; Berechtigungen bleiben unverändert.
+
+Rezeptlisten tolerieren fehlende Vorschaubilder und lesen identische Vorschauen pro Anfrage nur einmal. Fehlerhafte oder mehrdeutige Sicherungsdateien werden vor der Importfreigabe abgewiesen.
 
 ## Bedienungsanleitung
 
