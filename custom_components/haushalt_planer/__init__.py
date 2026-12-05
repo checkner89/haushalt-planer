@@ -35,6 +35,7 @@ from .rooms import clean_rooms,assign_rooms,resolve_room_links
 from .ha_areas import area_catalog,area_entities
 from .ingredients import ingredient_report,add_missing
 from .meal_suggestions import suggest_recipes
+from .weekly_suggestions import suggest_week
 from .maintenance import change_maintenance,item_by_id,unlink_rooms
 from .organization import ACTIONS as organization_actions,change_organization,unlink_inventory_rooms
 from .backup import Backup,create_archive,read_archive,install_media
@@ -256,7 +257,7 @@ async def async_setup_entry(hass,entry):
     await hass.config_entries.async_forward_entry_setups(entry,PLATFORMS)
     if entry.title == 'Haushalt Planer':
         hass.config_entries.async_update_entry(entry,title='Alltagshub')
-    await panel_custom.async_register_panel(hass,frontend_url_path=DOMAIN,webcomponent_name='haushalt-planer-panel-v049',sidebar_title='Alltagshub',sidebar_icon='mdi:home-variant-outline',module_url=URL+'/panel.js?v=0.22.0',require_admin=False)
+    await panel_custom.async_register_panel(hass,frontend_url_path=DOMAIN,webcomponent_name='haushalt-planer-panel-v049',sidebar_title='Alltagshub',sidebar_icon='mdi:home-variant-outline',module_url=URL+'/panel.js?v=0.22.1',require_admin=False)
     entry.async_on_unload(async_track_time_change(hass,refresh_week,hour=0,minute=5,second=0))
     entry.async_on_unload(async_track_time_change(hass,dispatch_reminders,second=0))
     entry.async_on_unload(async_track_time_change(hass,private_reminders,second=30))
@@ -399,7 +400,11 @@ async def ws_change(hass,connection,msg):
                     if not preferences(data)['recipes_enabled']: raise ValueError('Recipe library disabled')
                     if type(payload.get('revision')) is not int or payload['revision']!=previous['revision']: raise ValueError('Plan wurde geändert. Bitte neu laden.')
                     save_generated_meal(data,payload,today)
-                else: change_meals(data,payload,today)
+                else:
+                    if action=='meal_add' and 'weekly_revision' in payload:
+                        if type(payload['weekly_revision']) is not int or payload['weekly_revision']!=previous['revision']: raise ValueError('Plan wurde geändert. Bitte neu laden.')
+                        if any(r['date']==payload.get('date') and r['slot']==payload.get('slot') for r in data.get('meals',[])): raise ValueError('Mahlzeit bereits geplant. Bitte neu laden.')
+                    change_meals(data,payload,today)
             elif action in recipe_actions:
                 if not preferences(data)['recipes_enabled']: raise ValueError('Rezeptverwaltung ist deaktiviert.')
                 try: await hass.async_add_executor_job(save_recipe,data,payload,rt['media'])
@@ -712,6 +717,11 @@ async def ws_meal_read(hass,connection,msg):
             if not preferences(rt['data'])['meals_enabled']: raise ValueError('Essensplanung ist deaktiviert.')
             start=week_start(p.get('week'),dt_util.now().date())
             rows=meal_week(rt['data'],start)
+            if p.get('action')=='suggest_week':
+                if not preferences(rt['data'])['pantry_enabled'] or not preferences(rt['data'])['recipes_enabled']: raise ValueError('Benötigte Module sind deaktiviert.')
+                result=await hass.async_add_executor_job(suggest_week,rt['data'],start,dt_util.now().date(),p.get('servings'),p.get('slot','dinner'),p.get('excluded_dates',[]))
+                result['revision']=rt['data']['revision']
+                connection.send_result(msg['id'],result); return
             if p.get('action')=='suggest_recipes':
                 if not preferences(rt['data'])['pantry_enabled'] or not preferences(rt['data'])['recipes_enabled']: raise ValueError('Benötigte Module sind deaktiviert.')
                 result=await hass.async_add_executor_job(suggest_recipes,rt['data'],p.get('servings'),p.get('limit',8))
@@ -1034,7 +1044,7 @@ async def ws_platform(hass,connection,msg):
             connection.send_result(msg['id'])
             return
         if action=='status':
-            connection.send_result(msg['id'],platform.protocol_status('0.22.0')); return
+            connection.send_result(msg['id'],platform.protocol_status('0.22.1')); return
         if action=='capabilities':
             connection.send_result(msg['id'],{'modules':policy.capability_view(profile,preferences(rt['data']))}); return
         if not rt['access'].allowed(connection.user,p.get('token'),bool(rt['data'].get('settings',{}).get('password_hash'))):
@@ -1042,7 +1052,7 @@ async def ws_platform(hass,connection,msg):
         now=dt_util.now().astimezone(timezone.utc)
         try:
             if action=='diagnostics':
-                result={'version':'0.22.0','storage_schema':1,'cache_entries':len(rt['read_cache'].views),**rt['live'].diagnostics()}
+                result={'version':'0.22.1','storage_schema':1,'cache_entries':len(rt['read_cache'].views),**rt['live'].diagnostics()}
             elif action=='history':
                 result={'items':platform.audit_view(rt['data'],now)}
             elif action=='undo':
@@ -1083,7 +1093,7 @@ async def ws_product_lookup(hass,connection,msg):
     try:
         # Short-lived, cookie-free request, no HA credentials.
         url='https://world.openfoodfacts.org/api/v3/product/'+code
-        async with ClientSession(cookie_jar=DummyCookieJar(),trust_env=False) as client, client.get(url,params={'fields':'code,product_name,product_name_de,product_name_en,quantity'},headers={'User-Agent':'Alltagshub/0.22.0 (https://github.com/checkner89/haushalt-planer)'},timeout=ClientTimeout(total=8),allow_redirects=False) as response:
+        async with ClientSession(cookie_jar=DummyCookieJar(),trust_env=False) as client, client.get(url,params={'fields':'code,product_name,product_name_de,product_name_en,quantity'},headers={'User-Agent':'Alltagshub/0.22.1 (https://github.com/checkner89/haushalt-planer)'},timeout=ClientTimeout(total=8),allow_redirects=False) as response:
             if response.status==404: result={'found':False}
             elif response.status==200:
                 chunks=bytearray()
