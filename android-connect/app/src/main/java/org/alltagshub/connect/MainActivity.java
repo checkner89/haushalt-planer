@@ -1,6 +1,11 @@
 package org.alltagshub.connect;
 
 import android.app.Activity;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
@@ -33,6 +38,11 @@ public final class MainActivity extends Activity {
     private TextView status;
     private URI checkedOrigin;
     private Spinner module;
+    private Spinner reminderDuration;
+    private TextView reminderStatus;
+    private final Handler reminderHandler=new Handler(Looper.getMainLooper());
+    private final Runnable reminderTick=new Runnable(){@Override public void run(){refreshReminder();reminderHandler.postDelayed(this,30_000L);}};
+    private static final int REMINDER_PERMISSION=260;
 
     private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
     private TextView text(LinearLayout parent, int resource, int size, boolean heading) {
@@ -117,6 +127,26 @@ public final class MainActivity extends Activity {
         open.setEnabled(false);
         Button clear=button(form,R.string.clear_address,R.id.clear_address);
 
+        text(form,R.string.reminder_heading,18,true);
+        text(form,R.string.reminder_help,15,false);
+        TextView durationLabel=text(form,R.string.reminder_duration,14,false);
+        reminderDuration=new Spinner(this);
+        reminderDuration.setId(R.id.reminder_duration);
+        reminderDuration.setMinimumHeight(dp(48));
+        String[] durations=new String[ReminderPolicy.MINUTES.length];
+        for(int i=0;i<durations.length;i++)durations[i]=getString(R.string.reminder_minutes,ReminderPolicy.MINUTES[i]);
+        ArrayAdapter<String> durationAdapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,durations);
+        durationAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        reminderDuration.setAdapter(durationAdapter);
+        durationLabel.setLabelFor(reminderDuration.getId());
+        form.addView(reminderDuration);
+        button(form,R.string.reminder_start,R.id.reminder_start).setOnClickListener(v->startReminder());
+        button(form,R.string.reminder_cancel,R.id.reminder_cancel).setOnClickListener(v->{LocalReminder.cancel(this);refreshReminder();});
+        reminderStatus=text(form,R.string.reminder_inactive,14,false);
+        reminderStatus.setId(R.id.reminder_status);
+        reminderStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        refreshReminder();
+
         text(form,R.string.step_help,18,true);
         text(form,R.string.help_text,15,false);
         button(form,R.string.diagnostics,R.id.diagnostics).setOnClickListener(v -> showDiagnostics());
@@ -137,13 +167,60 @@ public final class MainActivity extends Activity {
             if(action==EditorInfo.IME_ACTION_DONE){checkAddress();return true;} return false;
         });
         Object retained=getLastNonConfigurationInstance();
-        if (retained instanceof URI) {
-            input.setText(((URI)retained).toASCIIString());
-            checkAddress();
-        }
+        if (retained instanceof Retained) {
+            Retained saved=(Retained)retained;
+            module.setSelection(saved.moduleIndex);
+            reminderDuration.setSelection(saved.reminderIndex);
+            if(saved.origin!=null){input.setText(saved.origin.toASCIIString());checkAddress();}
+        }else applyQuickRoute(getIntent());
         scroll.addView(form); setContentView(scroll); form.requestFocus(); scroll.requestApplyInsets();
     }
 
+    @Override protected void onResume(){
+        super.onResume();
+        reminderHandler.removeCallbacks(reminderTick);
+        reminderHandler.post(reminderTick);
+    }
+    @Override protected void onPause(){
+        reminderHandler.removeCallbacks(reminderTick);
+        super.onPause();
+    }
+    private void refreshReminder(){
+        if(reminderStatus==null)return;
+        long remaining=LocalReminder.remaining(this);
+        String message=remaining<0?getString(R.string.reminder_inactive):
+            remaining==0?getString(R.string.reminder_due):getString(R.string.reminder_active,remaining);
+        if(remaining>=0&&!LocalReminder.canNotify(this))message+="\n"+getString(R.string.reminder_blocked);
+        if(!message.contentEquals(reminderStatus.getText()))reminderStatus.setText(message);
+    }
+    private void startReminder(){
+        if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},REMINDER_PERMISSION);
+            return;
+        }
+        if(!LocalReminder.canNotify(this)){
+            new AlertDialog.Builder(this).setMessage(R.string.reminder_blocked).setPositiveButton(android.R.string.ok,null).show();
+            return;
+        }
+        int minutes=ReminderPolicy.MINUTES[reminderDuration.getSelectedItemPosition()];
+        if(LocalReminder.remaining(this)>=0){
+            new AlertDialog.Builder(this).setMessage(R.string.reminder_replace)
+                .setNegativeButton(android.R.string.cancel,null)
+                .setPositiveButton(R.string.reminder_start,(d,w)->scheduleReminder(minutes)).show();
+        }else scheduleReminder(minutes);
+    }
+    private void scheduleReminder(int minutes){
+        boolean success=LocalReminder.schedule(this,minutes);
+        refreshReminder();
+        if(!success)new AlertDialog.Builder(this).setMessage(R.string.reminder_failed).setPositiveButton(android.R.string.ok,null).show();
+    }
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] results){
+        super.onRequestPermissionsResult(requestCode,permissions,results);
+        if(requestCode==REMINDER_PERMISSION){
+            refreshReminder();
+            Toast.makeText(this,LocalReminder.canNotify(this)?R.string.reminder_permission_granted:R.string.reminder_blocked,Toast.LENGTH_LONG).show();
+        }
+    }
     private void invalidateAddress() {
         checkedOrigin=null;
         if(open!=null)open.setEnabled(false);
@@ -162,8 +239,27 @@ public final class MainActivity extends Activity {
             input.setError(getString(R.string.invalid_endpoint));
         }
     }
-    /** Retain only a validated origin in memory for a configuration change; never save instance state. */
-    @Override public Object onRetainNonConfigurationInstance() { return checkedOrigin; }
+    /** No private data is persisted across process death. */
+    private static final class Retained {
+        final URI origin;
+        final int moduleIndex,reminderIndex;
+        Retained(URI origin,int moduleIndex,int reminderIndex){
+            this.origin=origin;this.moduleIndex=moduleIndex;this.reminderIndex=reminderIndex;
+        }
+    }
+    @Override public Object onRetainNonConfigurationInstance() {
+        return new Retained(checkedOrigin,module.getSelectedItemPosition(),reminderDuration.getSelectedItemPosition());
+    }
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);
+        setIntent(intent);
+        applyQuickRoute(intent);
+    }
+    private void applyQuickRoute(Intent intent){
+        String route=QuickAccessWidget.selectedRoute(intent);
+        if(route!=null&&module!=null)module.setSelection(Endpoint.VIEWS.indexOf(route));
+        // A widget preselects only; user must validate the address and confirm opening.
+    }
     private void confirmOpen() {
         if(checkedOrigin==null)return;
         final URI endpoint=Endpoint.panel(checkedOrigin.toASCIIString(),Endpoint.VIEWS.get(module.getSelectedItemPosition()));
